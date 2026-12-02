@@ -32,14 +32,35 @@ afternoon, sunset, rain, night, through the leaves, cave lighting (fullbright). 
 
 ## Install
 1. Install Fabric Loader, **Sodium** and **Iris** for your Minecraft version.
-2. Zip the *contents* of this repository so the `shaders/` folder sits at the root of the zip
-   (`GoldenHour.zip/shaders/...`), or copy the whole folder.
-3. Put it in `.minecraft/shaderpacks/`.
+2. Download **`GoldenHour-Shaders.zip`** from this repository (open the file on GitHub, then click the download button).
+   Don't use GitHub's green "Code → Download ZIP": that zip has an extra folder level and Iris won't detect it.
+3. Put `GoldenHour-Shaders.zip` in `.minecraft/shaderpacks/` (don't unzip it).
 4. In game: Options → Video Settings → Shader Packs → select it.
 
-```bash
-zip -r GoldenHour.zip shaders README.md
-```
+To rebuild the zip after editing the shaders, run `./build_zip.sh`.
+
+## Performance
+The defaults (the **Balanced** profile) are tuned for high frame rates while keeping the look:
+- Shadow filtering uses hardware depth comparison (each tap is a free 2x2 filter). Pixels that are fully lit
+  or fully shadowed stop after 4 taps; only shadow edges get the full soft kernel.
+- Shadow distance is 96 blocks, entity shadows reach half of that, block entities (chests, signs) cast none,
+  and Iris' advanced shadow culling is on.
+- Bloom runs in its own pass at 1/4 × 1/4 resolution.
+- Light rays are only ray-marched in the directions where they're visible (toward the sun).
+- Clouds skip clear-sky pixels after two cheap noise octaves.
+- Sun/light colors are computed once per frame instead of once per pixel.
+
+In the offscreen test the full-screen passes take about **half the time** of the first version, with the same image.
+Real FPS depends on your GPU, resolution and render distance, and can't be measured here.
+Use the **Profile** button at the top of the settings:
+
+| Profile | Shadows | Use it for |
+|---|---|---|
+| **Performance** | 1536 px, 64 blocks, no colored shadows | 144+ FPS on mid-range GPUs or laptops |
+| **Balanced** (default) | 2048 px, 96 blocks | mid/high-end GPUs |
+| **Quality** | 3072 px, 128 blocks | screenshots / high-end GPUs |
+
+Render distance matters a lot too: 12–16 chunks is a good range with shaders.
 
 ## Settings
 All options are under **Shader Pack Settings**: Shadows, Lighting (cave/night brightness), Sky & Clouds,

@@ -1,6 +1,6 @@
 // ============================================================================
 //  Main lighting model. Requires common, uniforms, settings, distort,
-//  atmosphere, shadows.
+//  atmosphere, frame, shadows.
 // ============================================================================
 
 vec3 torchColor() { return toLinear(vec3(1.0, 0.66, 0.38)) * 2.4 * TORCH_BRIGHTNESS; }
@@ -19,14 +19,14 @@ vec3 computeLighting(vec3 albedo, vec3 viewPos, vec3 viewNormal, vec2 lm, float 
 	mat3 toPlayer = mat3(gbufferModelViewInverse);
 	vec3 playerPos   = toPlayer * viewPos + gbufferModelViewInverse[3].xyz;
 	vec3 worldNormal = normalize(toPlayer * viewNormal);
-	vec3 sunDir      = normalize(toPlayer * sunPosition);
-	vec3 lightDir    = normalize(toPlayer * shadowLightPosition);
+	vec3 sunDir      = SUN_DIR;
+	vec3 lightDir    = LIGHT_DIR;
 
 	bool  foliage = mat == MAT_FOLIAGE;
 	float NdotL   = dot(worldNormal, lightDir);
 
 	// ---- direct sun / moon light ----
-	vec3 lightCol = directLightColor(sunDir);
+	vec3 lightCol = LIGHT_COLOR;
 	float skyGate = smoothstep(0.02, 0.25, lm.y);  // never let sun leak into sealed caves
 	vec3 shadow = vec3(0.0);
 	if (shadowIn.x >= 0.0) shadow = shadowIn;
@@ -52,7 +52,7 @@ vec3 computeLighting(vec3 albedo, vec3 viewPos, vec3 viewNormal, vec2 lm, float 
 	vec3 direct = lightCol * shadow * diffuse * skyGate;
 
 	// ---- ambient sky light ----
-	vec3 ambient = skyAmbientColor(sunDir) * lm.y * lm.y * (0.75 + 0.25 * worldNormal.y);
+	vec3 ambient = SKY_AMBIENT * lm.y * lm.y * (0.75 + 0.25 * worldNormal.y);
 	if (!hasSkylight) ambient = toLinear(fogColor) * 0.25 + vec3(0.04);
 
 	// ---- block light (torches etc.) ----

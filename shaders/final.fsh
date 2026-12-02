@@ -2,9 +2,8 @@
 #include "/lib/settings.glsl"
 #include "/lib/common.glsl"
 
-const bool colortex0MipmapEnabled = true;   // used for cheap bloom
-
 uniform sampler2D colortex0;
+uniform sampler2D colortex4;   // quarter-res bloom from composite1
 uniform float viewWidth;
 uniform float viewHeight;
 
@@ -26,22 +25,12 @@ vec3 acesFitted(vec3 c) {
 	return clamp(ACESOut * (a / b), 0.0, 1.0);
 }
 
-vec3 bloomTap(float lod) {
-	vec2 px = exp2(lod) / vec2(viewWidth, viewHeight);
-	vec3 s = textureLod(colortex0, texcoord, lod).rgb * 4.0;
-	s += textureLod(colortex0, texcoord + vec2( px.x, 0.0), lod).rgb;
-	s += textureLod(colortex0, texcoord + vec2(-px.x, 0.0), lod).rgb;
-	s += textureLod(colortex0, texcoord + vec2(0.0,  px.y), lod).rgb;
-	s += textureLod(colortex0, texcoord + vec2(0.0, -px.y), lod).rgb;
-	return s / 8.0;
-}
-
 void main() {
 	vec3 color = texture(colortex0, texcoord).rgb;
 
 #ifdef BLOOM
-	vec3 bloom = bloomTap(2.0) * 0.30 + bloomTap(3.0) * 0.25 + bloomTap(4.0) * 0.20
-	           + bloomTap(5.0) * 0.15 + bloomTap(6.0) * 0.10;
+	vec2 halfTexel = 0.5 / vec2(viewWidth, viewHeight);   // keep bilinear inside the 1/4-res region
+	vec3 bloom = texture(colortex4, min(texcoord * 0.25, vec2(0.25) - halfTexel)).rgb;
 	color = mix(color, bloom, BLOOM_STRENGTH);
 #endif
 

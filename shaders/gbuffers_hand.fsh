@@ -4,6 +4,7 @@
 #include "/lib/uniforms.glsl"
 #include "/lib/distort.glsl"
 #include "/lib/atmosphere.glsl"
+#include "/lib/frame.glsl"
 #include "/lib/shadows.glsl"
 #include "/lib/lighting.glsl"
 

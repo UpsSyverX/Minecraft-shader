@@ -42,3 +42,8 @@ option.EXPOSURE=Exposure
 option.SATURATION=Saturation
 option.CONTRAST=Contrast
 option.VIGNETTE=Vignette
+
+profile=Profile
+profile.PERFORMANCE=Performance (fastest)
+profile.BALANCED=Balanced (default)
+profile.QUALITY=Quality

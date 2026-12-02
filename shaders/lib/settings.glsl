@@ -5,13 +5,14 @@
 
 // ---- Shadows ---------------------------------------------------------------
 const int   shadowMapResolution = 2048; // [1024 1536 2048 3072 4096]
-const float shadowDistance      = 128.0; // [64.0 96.0 128.0 160.0 192.0 256.0]
+const float shadowDistance      = 96.0;  // [64.0 80.0 96.0 112.0 128.0 160.0 192.0 256.0]
 const float sunPathRotation     = -25.0; // [-40.0 -35.0 -30.0 -25.0 -20.0 -15.0 -10.0 0.0 10.0 20.0 30.0]
 const float shadowDistanceRenderMul = 1.0;
+const float entityShadowDistanceMul = 0.5;   // mobs/players cast shadows up to half the shadow distance
 const bool  shadowHardwareFiltering = false;
 
 #define SHADOW_SOFTNESS 1.0   // [0.5 0.75 1.0 1.25 1.5 2.0 3.0]
-#define SHADOW_SAMPLES 12     // [6 8 12 16 24]
+#define SHADOW_SAMPLES 8      // [4 8 12 16 24]  (extra taps, only used inside shadow edges)
 #define COLORED_SHADOWS       // Stained glass tints sunlight
 
 // ---- Lighting ---------------------------------------------------------------
@@ -37,13 +38,13 @@ const bool  shadowHardwareFiltering = false;
 // ---- Volumetric light (sun rays through leaves, fences, windows...) -----------
 #define VOLUMETRIC_LIGHT
 #define VL_STRENGTH 1.0       // [0.25 0.5 0.75 1.0 1.5 2.0]
-#define VL_SAMPLES 12         // [6 8 12 16 24]
+#define VL_SAMPLES 8          // [4 6 8 12 16]
 
 // ---- Water / rain ------------------------------------------------------------
 #define WATER_WAVES
 #define WATER_WAVE_HEIGHT 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0]
 #define WATER_REFLECTIONS
-#define SSR_STEPS 24          // [12 16 24 32 48]
+#define SSR_STEPS 16          // [8 12 16 24 32]
 #define RAIN_PUDDLES          // Wet, reflective ground while it rains
 
 // ---- Waving --------------------------------------------------------------------

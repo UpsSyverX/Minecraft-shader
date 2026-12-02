@@ -110,8 +110,8 @@ vec3 skyAmbientColor(vec3 sunDir) {
 vec3 sunDisc(vec3 dir, vec3 sunDir) {
 	float cosT = dot(dir, sunDir);
 	float radius = 0.022 * SUN_SIZE;              // angular radius (radians)
-	float theta = acos(clamp(cosT, -1.0, 1.0));
-	if (theta > radius * 1.2) return vec3(0.0);
+	if (cosT < cos(radius * 1.2)) return vec3(0.0);   // cheap reject before acos
+	float theta = acos(min(cosT, 1.0));
 	float r = theta / radius;
 	float disc = 1.0 - smoothstep(0.92, 1.0, r);
 	float limb = pow(max(1.0 - r * r, 0.0), 0.35);  // limb darkening -> looks round, not flat
@@ -119,16 +119,25 @@ vec3 sunDisc(vec3 dir, vec3 sunDir) {
 }
 
 // --- Clouds ------------------------------------------------------------------
-float cloudFbm(vec2 p) {
-	float v = 0.0, a = 0.5;
-	mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
-	for (int i = 0; i < 5; i++) {
+// fbm split in two so clear sky can exit after the 2 cheap low-frequency octaves
+const mat2 cloudRot = mat2(0.8, -0.6, 0.6, 0.8);
+float cloudFbmLow(vec2 p, out vec2 pNext) {
+	float v = 0.5 * valueNoise(p);
+	p = cloudRot * p * 2.03 + 11.7;
+	v += 0.25 * valueNoise(p);
+	pNext = cloudRot * p * 2.03 + 11.7;
+	return v;
+}
+float cloudFbmHigh(vec2 p, int octaves) {          // octaves 3.., amplitude starts at 0.125
+	float v = 0.0, a = 0.125;
+	for (int i = 0; i < octaves; i++) {
 		v += a * valueNoise(p);
-		p = rot * p * 2.03 + 11.7;
+		p = cloudRot * p * 2.03 + 11.7;
 		a *= 0.5;
 	}
 	return v;
 }
+const float CLOUD_HIGH_MAX = 0.125 + 0.0625 + 0.03125;   // max contribution of 3 high octaves
 
 // rgb = cloud colour, a = opacity
 vec4 cloudLayer(vec3 dir, vec3 sunDir) {
@@ -144,13 +153,17 @@ vec4 cloudLayer(vec3 dir, vec3 sunDir) {
 	vec2  p    = (pos + wind) * 0.0016;
 
 	float coverage = mix(CLOUD_COVERAGE, 0.95, rainStrength);
-	float d  = cloudFbm(p);
+	vec2 pHigh;
+	float d = cloudFbmLow(p, pHigh);
+	if (d + CLOUD_HIGH_MAX < 1.0 - coverage) return vec4(0.0);   // clear sky: early out
+	d += cloudFbmHigh(pHigh, 3);
 	float density = smoothstep(1.0 - coverage, 1.0 - coverage + 0.28, d);
 	if (density <= 0.001) return vec4(0.0);
 
-	// fake self shadowing: compare with density a little towards the sun
+	// fake self shadowing: compare with density a little towards the sun (cheaper 3-octave lookup)
 	vec2 toSun = normalize(sunDir.xz + 1e-4) * 0.06;
-	float d2 = cloudFbm(p + toSun);
+	vec2 pHigh2;
+	float d2 = cloudFbmLow(p + toSun, pHigh2) + cloudFbmHigh(pHigh2, 1) + 0.04;
 	float lit = clamp(0.55 + (d - d2) * 3.5, 0.0, 1.0);
 
 	vec3 lightCol = directLightColor(sunDir) / SUN_BRIGHTNESS * 1.6;

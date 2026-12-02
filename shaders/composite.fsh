@@ -4,6 +4,8 @@
 #include "/lib/uniforms.glsl"
 #include "/lib/distort.glsl"
 #include "/lib/atmosphere.glsl"
+#define FRAME_VARYINGS_IN
+#include "/lib/frame.glsl"
 #include "/lib/shadows.glsl"
 
 uniform sampler2D colortex0;
@@ -39,7 +41,7 @@ vec4 screenSpaceReflection(vec3 viewPos, vec3 dir, float dither) {
 		if (diff > 0.0 && diff < stepLen * 2.0 + 0.5) {
 			// binary refinement
 			vec3 a = pos - dir * stepLen, b = pos;
-			for (int j = 0; j < 5; j++) {
+			for (int j = 0; j < 4; j++) {
 				vec3 m = (a + b) * 0.5;
 				vec3 ms = toScreen(m);
 				float md = toView(ms.xy, texture(depthtex0, ms.xy).r).z;
@@ -71,12 +73,12 @@ void main() {
 	vec3 vp1 = toView(texcoord, d1);
 	mat3 toPlayer = mat3(gbufferModelViewInverse);
 	vec3 dirW     = normalize(toPlayer * vp0);
-	vec3 sunDir   = normalize(toPlayer * sunPosition);
-	vec3 lightDir = normalize(toPlayer * shadowLightPosition);
+	vec3 sunDir   = SUN_DIR;
+	vec3 lightDir = LIGHT_DIR;
 	float dither  = ign(gl_FragCoord.xy);
 	float eyeSky  = float(eyeBrightnessSmooth.y) / 240.0;
 	float dist    = length(vp0);
-	vec3 lightCol = directLightColor(sunDir);
+	vec3 lightCol = LIGHT_COLOR;
 
 	// ---- 1. water depth absorption (seen from above) ----
 	if (mat == MAT_WATER && isEyeInWater == 0) {
@@ -84,7 +86,7 @@ void main() {
 		vec3 absorb = exp(-vec3(0.42, 0.10, 0.07) * waterDepth);
 		float lmY = nl.a;
 		vec3 scatterCol = toLinear(vec3(0.06, 0.22, 0.26)) *
-			(skyAmbientColor(sunDir) * lmY * lmY + lightCol * 0.15 * matData.b + 0.02);
+			(SKY_AMBIENT * lmY * lmY + lightCol * 0.15 * matData.b + 0.02);
 		color = color * absorb + scatterCol * (1.0 - absorb);
 	}
 
@@ -123,7 +125,7 @@ void main() {
 	// ---- 3. fog ----
 	if (isEyeInWater == 1) {
 		vec3 absorb = exp(-vec3(0.30, 0.07, 0.05) * dist);
-		vec3 waterFog = toLinear(vec3(0.05, 0.22, 0.28)) * (skyAmbientColor(sunDir) * eyeSky + lightCol * 0.1 * eyeSky + 0.08);
+		vec3 waterFog = toLinear(vec3(0.05, 0.22, 0.28)) * (SKY_AMBIENT * eyeSky + lightCol * 0.1 * eyeSky + 0.08);
 		color = color * absorb + waterFog * (1.0 - absorb);
 	} else if (isEyeInWater == 2) {
 		color = mix(color, toLinear(vec3(1.0, 0.35, 0.05)) * 2.0, 1.0 - exp(-dist * 1.2));
@@ -151,24 +153,29 @@ void main() {
 	// ---- 4. volumetric light: sun shafts through leaves, fences, windows ----
 #ifdef VOLUMETRIC_LIGHT
 	if (hasSkylight && isEyeInWater == 0) {
-		vec3 endPos = toPlayer * vp0 + gbufferModelViewInverse[3].xyz;
-		float rayLen = min(length(endPos), shadowDistance * 0.9);
-		if (d0 >= 1.0) rayLen = shadowDistance * 0.9;
-		vec3 stepVec = dirW * rayLen / float(VL_SAMPLES);
-		vec3 p = gbufferModelViewInverse[3].xyz + stepVec * dither;
-		float vis = 0.0;
-		for (int i = 0; i < VL_SAMPLES; i++) {
-			vis += shadowVisibility(p);
-			p += stepVec;
-		}
-		vis /= float(VL_SAMPLES);
-
 		float cosT  = dot(dirW, lightDir);
 		float phase = mix(0.06, hgPhase(cosT, 0.65), 0.75);
 		float dusk  = sunsetAmount(sunDir.y);
+		float caveFade = smoothstep(0.2, 0.7, eyeSky);
+		vec3 endPos = toPlayer * vp0 + gbufferModelViewInverse[3].xyz;
+		float rayLen = d0 >= 1.0 ? shadowDistance * 0.9 : min(length(endPos), shadowDistance * 0.9);
 		float density = 0.0035 * (1.0 + dusk * 2.0 + rainStrength * 2.0);
 		float scatter = 1.0 - exp(-rayLen * density);
-		float caveFade = smoothstep(0.2, 0.7, eyeSky);
+
+		// Looking away from the light the rays are nearly invisible: skip the march there
+		// and use an average visibility (saves the shadow lookups on most of the screen).
+		float vis = 0.75;
+		float marchWeight = smoothstep(0.05, 0.1, phase);
+		if (marchWeight > 0.0 && caveFade > 0.0) {
+			vec3 stepVec = dirW * rayLen / float(VL_SAMPLES);
+			vec3 p = gbufferModelViewInverse[3].xyz + stepVec * dither;
+			vis = 0.0;
+			for (int i = 0; i < VL_SAMPLES; i++) {
+				vis += shadowVisibility(p);
+				p += stepVec;
+			}
+			vis = mix(0.75, vis / float(VL_SAMPLES), marchWeight);
+		}
 		color += lightCol * vis * scatter * phase * 0.6 * VL_STRENGTH * caveFade;
 	}
 #endif

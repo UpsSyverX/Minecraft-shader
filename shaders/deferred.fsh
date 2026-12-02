@@ -4,6 +4,8 @@
 #include "/lib/uniforms.glsl"
 #include "/lib/distort.glsl"
 #include "/lib/atmosphere.glsl"
+#define FRAME_VARYINGS_IN
+#include "/lib/frame.glsl"
 #include "/lib/shadows.glsl"
 #include "/lib/lighting.glsl"
 
@@ -37,7 +39,7 @@ void main() {
 	if (mat == MAT_LIT) { outColor = albedo; return; }
 
 	vec3 viewPos = projectAndDivide(gbufferProjectionInverse, vec3(texcoord, depth) * 2.0 - 1.0);
-	vec3 sunDir  = normalize(mat3(gbufferModelViewInverse) * sunPosition);
+	vec3 sunDir  = SUN_DIR;
 
 	// ---- sky ----
 	if (depth >= 1.0) {
