@@ -61,3 +61,14 @@ float shadowVisibility(vec3 playerPos) {
 	if (!toShadowSpace(playerPos, pos, distortF, edge)) return 1.0;
 	return step(pos.z - 0.0002, texture(shadowtex1, pos.xy).r);
 }
+
+// How much light makes it through thin foliage: compares the receiver depth with the
+// first occluder in the shadow map and attenuates by the thickness in between (in blocks).
+float foliageTransmission(vec3 playerPos) {
+	vec3 pos; float distortF; float edge;
+	if (!toShadowSpace(playerPos, pos, distortF, edge)) return 1.0;
+	float occluder = texture(shadowtex1, pos.xy).r;
+	const float depthPerBlock = SHADOW_Z_SCALE * 0.5 / 256.0 * 2.0;   // shadow depth units per block (approx.)
+	float thickness = max(pos.z - occluder, 0.0) / depthPerBlock;
+	return exp(-thickness * 0.9);
+}

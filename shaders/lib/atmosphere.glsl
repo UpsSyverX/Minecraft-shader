@@ -6,7 +6,7 @@
 
 // Height of the sun above the horizon (-1..1) -> how much "golden hour" there is.
 float sunsetAmount(float sunH) {
-	float x = (sunH - 0.04) / 0.16;
+	float x = (sunH - 0.035) / 0.11;
 	return exp(-x * x);
 }
 float dayAmount(float sunH)   { return smoothstep(-0.12, 0.18, sunH); }
@@ -99,7 +99,7 @@ vec3 skyAmbientColor(vec3 sunDir) {
 	float sunH = sunDir.y;
 	float day  = dayAmount(sunH);
 	float dusk = sunsetAmount(sunH);
-	vec3 c = mix(toLinear(vec3(0.20, 0.24, 0.38)) * 0.25, toLinear(vec3(0.62, 0.74, 0.98)) * 0.55, day);
+	vec3 c = mix(toLinear(vec3(0.20, 0.24, 0.38)) * 0.25, toLinear(vec3(0.74, 0.82, 0.96)) * 0.5, day);
 	c = mix(c, toLinear(vec3(0.85, 0.50, 0.70)) * 0.40, dusk * 0.6);
 	c = mix(c, vec3(luma(c)) * 0.75, rainStrength * 0.6);
 	c += vec3(0.5, 0.55, 0.8) * lightningFlash() * rainStrength;

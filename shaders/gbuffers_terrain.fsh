@@ -45,11 +45,11 @@ void main() {
 	float exposedToRain = smoothstep(0.88, 0.97, lmcoord.y) * wetness;
 	if (exposedToRain > 0.001 && mat == MAT_SOLID) {
 		vec2 wp = playerPos.xz + cameraPosition.xz;
-		float puddle = smoothstep(0.45, 0.7, valueNoise(wp * 0.35) * 0.65 + valueNoise(wp * 1.3) * 0.35);
+		float puddle = smoothstep(0.55, 0.68, valueNoise(wp * 0.35) * 0.65 + valueNoise(wp * 1.3) * 0.35);
 		float up = smoothstep(0.9, 0.99, worldNormal.y);
 		float wet = exposedToRain;                        // everything gets a bit darker
 		albedo *= mix(1.0, 0.65, wet * (0.5 + 0.5 * up));
-		reflectivity = up * exposedToRain * mix(0.12, 0.9, puddle);
+		reflectivity = up * exposedToRain * mix(0.06, 0.8, puddle);
 	}
 #endif
 

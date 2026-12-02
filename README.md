@@ -4,6 +4,12 @@ A semi-realistic shader pack for **Minecraft Java Edition** with **Fabric + Sodi
 It aims for "nice and realistic, but still Minecraft": soft sun shadows, vivid sunsets, deep water,
 wet rainy weather and bright, readable caves.
 
+![Preview](docs/preview.jpg)
+
+*Offscreen test renders of the pack's real shaders on a small test scene. Left to right, top to bottom: noon,
+afternoon, sunset, rain, night, through the leaves, cave lighting (fullbright). Rendered with
+`tools/preview/run.py`, not in Minecraft. Vanilla textures are not used, so blocks are flat colors.*
+
 ## Features
 - **Sunset palette**: a painted-looking dusk that fades from a gold horizon through coral and hot pink
   to magenta and a deep violet zenith, inspired by the *Graduation* album-cover look.
@@ -51,3 +57,14 @@ For low-end GPUs, lower *Shadow Resolution*, *Shadow Quality*, *Sun Ray Quality*
 
 Buffers: `colortex0` RGBA16F color, `colortex1` normal + lightmap, `colortex2` material/emissive/AO/reflectivity,
 `colortex3` stars + moon.
+
+## Testing without Minecraft
+`tools/preview/run.py` runs the pack's real `gbuffers_terrain`, `gbuffers_water`, `deferred`, `composite`
+and `final` shaders on a small raytraced test scene with a raytraced shadow map, using offscreen OpenGL
+(works with software rendering):
+```bash
+pip install moderngl numpy pillow
+python3 tools/preview/run.py
+```
+It checks sky, lighting, shadows, water, fog, rain and post-processing. It does **not** exercise Iris itself
+(program loading, vanilla geometry, the shadow pass vertex shader, entities, particles). Test those in game.

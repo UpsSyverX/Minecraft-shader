@@ -115,6 +115,7 @@ void main() {
 		vec3 sunSpec = lightCol * spec * matData.b * skyAccess;
 		if (mat == MAT_SOLID) sunSpec = vec3(0.0);   // no per-pixel shadow stored for puddles
 
+		if (mat == MAT_SOLID) fresnel = min(fresnel, 0.08 + 0.6 * smoothstep(0.3, 0.8, reflAmt));
 		color = mix(color, refl, clamp(fresnel * reflAmt, 0.0, 1.0)) + sunSpec;
 	}
 #endif

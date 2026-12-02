@@ -35,6 +35,7 @@ vec3 computeLighting(vec3 albedo, vec3 viewPos, vec3 viewNormal, vec2 lm, float 
 	shadowOut = shadow;
 
 	float diffuse = max(NdotL, 0.0);
+	vec3 subsurface = vec3(0.0);
 	vec3 viewDirW = normalize(playerPos);
 	if (foliage) {
 		// light passes through thin leaves/grass
@@ -42,7 +43,10 @@ vec3 computeLighting(vec3 albedo, vec3 viewPos, vec3 viewNormal, vec2 lm, float 
 	#ifdef SUBSURFACE
 		// bright glow when looking towards the sun through leaves
 		float sss = pow(max(dot(viewDirW, lightDir), 0.0), 6.0);
-		diffuse += sss * 1.6;
+		if (sss > 0.001 && hasSkylight) {
+			float trans = shadowIn.x >= 0.0 ? 1.0 : foliageTransmission(playerPos + lightDir * 0.05);
+			subsurface = lightCol * sss * 1.6 * trans * skyGate * toLinear(vec3(0.85, 1.0, 0.6));
+		}
 	#endif
 	}
 	vec3 direct = lightCol * shadow * diffuse * skyGate;
@@ -60,7 +64,7 @@ vec3 computeLighting(vec3 albedo, vec3 viewPos, vec3 viewNormal, vec2 lm, float 
 #endif
 	vec3 block = torchColor() * blockL;
 
-	vec3 light = (ambient + block) * ao + direct;
+	vec3 light = (ambient + block) * ao + direct + subsurface;
 
 	// ---- "fullbright" floor for caves / night / dark places ----
 	float darkAmt = darkPlaceAmount(lm, sunDir) * (1.0 - blindness) * (1.0 - darknessFactor);
