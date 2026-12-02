@@ -28,11 +28,12 @@ terr=frag('gbuffers_terrain.fsh')
 terr=re.sub(r'^(flat )?in ', '', terr, flags=re.M).replace('void main()','void terrain_main()')
 P_gbuf=prog(terr+'\n'+open(H+'/scene.glsl').read()+'\n'+open(H+'/gbuffer_main.glsl').read())
 P_shadow=prog(LIBS+'\nlayout(location=0) out vec4 shadowColorOut;\n'+open(H+'/scene.glsl').read()+'\n'+open(H+'/shadow_main.glsl').read())
-FRAME_VS=FSV if not os.path.exists(os.path.join(ROOT,'lib','frame.glsl')) else LIBS+'\n'+inc(os.path.join(ROOT,'lib','atmosphere.glsl'))+'\n#define FRAME_VARYINGS_OUT\n'+inc(os.path.join(ROOT,'lib','frame.glsl'))+'''
+FRAME_VS=LIBS+'\n'+inc(os.path.join(ROOT,'lib','atmosphere.glsl'))+'\n#define FRAME_VARYINGS_OUT\n'+inc(os.path.join(ROOT,'lib','frame.glsl'))+'''
 out vec2 texcoord; void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); texcoord=p; gl_Position=vec4(p*2.0-1.0,0.0,1.0); computeFrameConstants(); }'''
 P_def=prog(frag('deferred.fsh'), FRAME_VS)
-P_comp=prog(frag('composite.fsh'), FRAME_VS)
-P_bloom=prog(frag('composite1.fsh')) if os.path.exists(os.path.join(ROOT,'composite1.fsh')) else None
+P_vl=prog(frag('composite.fsh'), FRAME_VS)
+P_comp=prog(frag('composite1.fsh'), FRAME_VS)
+P_bloom=prog(frag('composite2.fsh'))
 P_fin=prog(frag('final.fsh'))
 WVS='''#version 330 core
 uniform mat4 gbufferModelView, gbufferProjection; uniform vec2 lm;
@@ -135,11 +136,9 @@ def render(name, sunElev, sunAz, yaw, pitch, rain=0.0, skyLight=1.0, wet=None, t
     lit2=tex('f2'); f=ctx.framebuffer([lit2]); f.use(); setu(P_blend,{'base':lit,'over':wc}); vao(P_blend).render(vertices=3)
     # composite
     S.update(colortex0=lit2, depthtex0=dep, depthtex1=dep1)
+    c5=tex('f2'); f=ctx.framebuffer([c5]); f.use(); f.viewport=(0,0,W//2,HH//2); setu(P_vl,S)
+    timed('VL 1/2', lambda: vao(P_vl).render(vertices=3)); S['colortex5']=c5
     comp=tex('f2'); f=ctx.framebuffer([comp]); f.use(); setu(P_comp,S); timed('composite', lambda: vao(P_comp).render(vertices=3))
-    if P_bloom is None:
-        comp.build_mipmaps(); comp.filter=(moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR)
-        out=tex('f1'); f=ctx.framebuffer([out]); f.use(); setu(P_fin,{'colortex0':comp}); timed('final', lambda: vao(P_fin).render(vertices=3))
-        img=Image.frombytes('RGBA',(W,HH),out.read()).transpose(Image.FLIP_TOP_BOTTOM).convert('RGB'); img.save(os.path.join(H,'out',name+'.png')); print('saved',name); return
     def bloom():
         comp.build_mipmaps(); comp.filter=(moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR)
         vao(P_bloom).render(vertices=3)

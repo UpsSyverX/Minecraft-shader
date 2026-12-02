@@ -38,7 +38,7 @@ const bool  shadowHardwareFiltering = false;
 // ---- Volumetric light (sun rays through leaves, fences, windows...) -----------
 #define VOLUMETRIC_LIGHT
 #define VL_STRENGTH 1.0       // [0.25 0.5 0.75 1.0 1.5 2.0]
-#define VL_SAMPLES 8          // [4 6 8 12 16]
+#define VL_SAMPLES 12         // [6 8 12 16 24]  (half resolution)
 
 // ---- Water / rain ------------------------------------------------------------
 #define WATER_WAVES

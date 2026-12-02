@@ -46,7 +46,8 @@ The defaults (the **Balanced** profile) are tuned for high frame rates while kee
 - Shadow distance is 96 blocks, entity shadows reach half of that, block entities (chests, signs) cast none,
   and Iris' advanced shadow culling is on.
 - Bloom runs in its own pass at 1/4 × 1/4 resolution.
-- Light rays are only ray-marched in the directions where they're visible (toward the sun).
+- Light rays run at 1/2 × 1/2 resolution, only toward the sun where they're visible, and are blurred when
+  upscaled so their noise doesn't crawl when you look around.
 - Clouds skip clear-sky pixels after two cheap noise octaves.
 - Sun/light colors are computed once per frame instead of once per pixel.
 
@@ -62,6 +63,15 @@ Use the **Profile** button at the top of the settings:
 
 Render distance matters a lot too: 12–16 chunks is a good range with shaders.
 
+### Smooth camera, no blur
+The pack has **no motion blur and no temporal effects** (no TAA, no frame blending), so nothing smears or
+ghosts when you move or turn. Shadows are snapped to a 2-block grid (Iris default) so they don't swim while
+walking. For the smoothest frame pacing:
+- Turn VSync off in Minecraft. With a G-Sync/FreeSync monitor, cap the FPS 3 below your refresh rate
+  (e.g. 141 for 144 Hz) in the NVIDIA Control Panel or with Minecraft's Max Framerate.
+- In Sodium's settings, leave chunk updates on the default threaded mode so new chunks don't stall the frame.
+- Give Minecraft 4–6 GB of RAM. Much more can cause longer garbage-collection pauses.
+
 ## Settings
 All options are under **Shader Pack Settings**: Shadows, Lighting (cave/night brightness), Sky & Clouds,
 Water & Rain, Light Rays & Fog, and Post Processing.
@@ -73,14 +83,16 @@ For low-end GPUs, lower *Shadow Resolution*, *Shadow Quality*, *Sun Ray Quality*
 | `shadow` | Distorted shadow map + colored shadow buffer, waving plants |
 | `gbuffers_*` | Albedo / normals / lightmap / material ids; translucents & particles are shaded here |
 | `deferred` | Lighting for opaque geometry (shadows, sky, torches, fullbright floor), sky and clouds |
-| `composite` | Water absorption, reflections, fog, volumetric light |
-| `final` | Bloom (mipmaps), ACES tonemap, grading, vignette, dither |
+| `composite` | Volumetric light at half resolution |
+| `composite1` | Water absorption, reflections, fog, blurred volumetric light |
+| `composite2` | Bloom at quarter resolution |
+| `final` | ACES tonemap, grading, vignette, dither |
 
 Buffers: `colortex0` RGBA16F color, `colortex1` normal + lightmap, `colortex2` material/emissive/AO/reflectivity,
-`colortex3` stars + moon.
+`colortex3` stars + moon, `colortex4` bloom, `colortex5` volumetric light.
 
 ## Testing without Minecraft
-`tools/preview/run.py` runs the pack's real `gbuffers_terrain`, `gbuffers_water`, `deferred`, `composite`
+`tools/preview/run.py` runs the pack's real `gbuffers_terrain`, `gbuffers_water`, `deferred`, `composite*`
 and `final` shaders on a small raytraced test scene with a raytraced shadow map, using offscreen OpenGL
 (works with software rendering):
 ```bash

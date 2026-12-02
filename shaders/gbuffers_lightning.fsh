@@ -15,7 +15,7 @@ layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outMaterial;
 
 void main() {
-	vec3 bolt = toLinear(vec3(0.75, 0.82, 1.0)) * 40.0 * max(glcolor.a, 0.3);
+	vec3 bolt = vec3(0.53105, 0.64623, 1.00000) /* srgb 0.75, 0.82, 1.0 */ * 40.0 * max(glcolor.a, 0.3);
 	outColor    = vec4(bolt, 1.0);
 	outMaterial = vec4(encodeId(MAT_LIT), 0.0, 1.0, 1.0);
 }

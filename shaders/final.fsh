@@ -3,7 +3,7 @@
 #include "/lib/common.glsl"
 
 uniform sampler2D colortex0;
-uniform sampler2D colortex4;   // quarter-res bloom from composite1
+uniform sampler2D colortex4;   // quarter-res bloom from composite2
 uniform float viewWidth;
 uniform float viewHeight;
 

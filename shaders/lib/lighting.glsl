@@ -3,7 +3,7 @@
 //  atmosphere, frame, shadows.
 // ============================================================================
 
-vec3 torchColor() { return toLinear(vec3(1.0, 0.66, 0.38)) * 2.4 * TORCH_BRIGHTNESS; }
+vec3 torchColor() { return vec3(1.00000, 0.40086, 0.11899) /* srgb 1.0, 0.66, 0.38 */ * 2.4 * TORCH_BRIGHTNESS; }
 
 // Amount of the "fullbright" floor, 0..1
 float darkPlaceAmount(vec2 lm, vec3 sunDir) {
@@ -45,7 +45,7 @@ vec3 computeLighting(vec3 albedo, vec3 viewPos, vec3 viewNormal, vec2 lm, float 
 		float sss = pow(max(dot(viewDirW, lightDir), 0.0), 6.0);
 		if (sss > 0.001 && hasSkylight) {
 			float trans = shadowIn.x >= 0.0 ? 1.0 : foliageTransmission(playerPos + lightDir * 0.05);
-			subsurface = lightCol * sss * 1.6 * trans * skyGate * toLinear(vec3(0.85, 1.0, 0.6));
+			subsurface = lightCol * sss * 1.6 * trans * skyGate * vec3(0.69939, 1.00000, 0.32504) /* srgb 0.85, 1.0, 0.6 */;
 		}
 	#endif
 	}

@@ -20,6 +20,6 @@ void main() {
 	vec4 tex = texture(gtexture, texcoord) * glcolor;
 	if (tex.a < 0.02) discard;
 	vec3 sunDir = normalize(mat3(gbufferModelViewInverse) * sunPosition);
-	vec3 light = skyAmbientColor(sunDir) * 1.8 + vec3(0.03) + toLinear(vec3(1.0, 0.66, 0.38)) * pow(lmcoord.x, 2.4);
+	vec3 light = skyAmbientColor(sunDir) * 1.8 + vec3(0.03) + vec3(1.00000, 0.40086, 0.11899) /* srgb 1.0, 0.66, 0.38 */ * pow(lmcoord.x, 2.4);
 	outColor = vec4(toLinear(tex.rgb) * light, tex.a * 0.45);
 }

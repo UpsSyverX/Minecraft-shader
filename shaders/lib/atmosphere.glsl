@@ -22,11 +22,11 @@ float lightningFlash() {
 // A vivid, almost painted dusk: a golden horizon blending into coral, hot pink
 // and magenta, then a deep violet at the zenith. Colours are authored in sRGB.
 vec3 sunsetGradient(float h, float towardSun) {
-	vec3 gold    = toLinear(vec3(1.00, 0.72, 0.30));
-	vec3 coral   = toLinear(vec3(1.00, 0.45, 0.38));
-	vec3 pink    = toLinear(vec3(1.00, 0.32, 0.62));
-	vec3 magenta = toLinear(vec3(0.74, 0.25, 0.74));
-	vec3 violet  = toLinear(vec3(0.24, 0.13, 0.50));
+	vec3 gold    = vec3(1.00000, 0.48544, 0.07074) /* srgb 1.00, 0.72, 0.30 */;
+	vec3 coral   = vec3(1.00000, 0.17261, 0.11899) /* srgb 1.00, 0.45, 0.38 */;
+	vec3 pink    = vec3(1.00000, 0.08153, 0.34935) /* srgb 1.00, 0.32, 0.62 */;
+	vec3 magenta = vec3(0.51560, 0.04737, 0.51560) /* srgb 0.74, 0.25, 0.74 */;
+	vec3 violet  = vec3(0.04330, 0.01124, 0.21764) /* srgb 0.24, 0.13, 0.50 */;
 
 	h = clamp(h, 0.0, 1.0);
 	vec3 c = gold;
@@ -36,7 +36,7 @@ vec3 sunsetGradient(float h, float towardSun) {
 	c = mix(c, violet,  smoothstep(0.40, 0.95, h));
 
 	// The side of the sky facing away from the sun stays pink/purple and darker
-	vec3 away = mix(toLinear(vec3(0.85, 0.40, 0.62)), violet, smoothstep(0.0, 0.6, h));
+	vec3 away = mix(vec3(0.69939, 0.13321, 0.34935) /* srgb 0.85, 0.40, 0.62 */, violet, smoothstep(0.0, 0.6, h));
 	c = mix(away * 0.55, c, 0.35 + 0.65 * towardSun);
 
 	// saturation control
@@ -53,17 +53,17 @@ vec3 skyGradient(vec3 dir, vec3 sunDir) {
 	float cosT  = dot(dir, sunDir);
 	float towardSun = pow(cosT * 0.5 + 0.5, 2.0);
 
-	vec3 zenithDay    = toLinear(vec3(0.27, 0.50, 0.92));
-	vec3 horizonDay   = toLinear(vec3(0.72, 0.84, 0.98));
-	vec3 zenithNight  = toLinear(vec3(0.035, 0.045, 0.10));
-	vec3 horizonNight = toLinear(vec3(0.07, 0.08, 0.15));
+	vec3 zenithDay    = vec3(0.05610, 0.21764, 0.83240) /* srgb 0.27, 0.50, 0.92 */;
+	vec3 horizonDay   = vec3(0.48544, 0.68142, 0.95653) /* srgb 0.72, 0.84, 0.98 */;
+	vec3 zenithNight  = vec3(0.00063, 0.00109, 0.00631) /* srgb 0.035, 0.045, 0.10 */;
+	vec3 horizonNight = vec3(0.00288, 0.00386, 0.01540) /* srgb 0.07, 0.08, 0.15 */;
 
 	vec3 col = mix(mix(zenithNight, zenithDay, day), mix(horizonNight, horizonDay, day), horizon);
 	col = mix(col, sunsetGradient(h, towardSun), dusk);
 
 	// soft glow around the sun (Mie-ish)
 	float glow = pow(max(cosT, 0.0), 6.0) * 0.35 + pow(max(cosT, 0.0), 48.0) * 0.6;
-	vec3 glowCol = mix(vec3(1.0, 0.85, 0.65), toLinear(vec3(1.0, 0.55, 0.25)), dusk);
+	vec3 glowCol = mix(vec3(1.0, 0.85, 0.65), vec3(1.00000, 0.26841, 0.04737) /* srgb 1.0, 0.55, 0.25 */, dusk);
 	col += glowCol * glow * smoothstep(-0.1, 0.05, sunH) * (0.5 + dusk);
 
 	// below the horizon fade towards a darker "ground haze"
@@ -79,11 +79,11 @@ vec3 skyGradient(vec3 dir, vec3 sunDir) {
 
 // --- Sun and light colours -------------------------------------------------
 vec3 sunColor(float sunH) {
-	vec3 low  = toLinear(vec3(1.00, 0.52, 0.28));
-	vec3 high = toLinear(vec3(1.00, 0.95, 0.88));
+	vec3 low  = vec3(1.00000, 0.23725, 0.06078) /* srgb 1.00, 0.52, 0.28 */;
+	vec3 high = vec3(1.00000, 0.89329, 0.75485) /* srgb 1.00, 0.95, 0.88 */;
 	return mix(low, high, smoothstep(0.02, 0.4, sunH));
 }
-vec3 moonColor() { return toLinear(vec3(0.55, 0.65, 0.95)) * 0.12; }
+vec3 moonColor() { return vec3(0.26841, 0.38762, 0.89329) /* srgb 0.55, 0.65, 0.95 */ * 0.12; }
 
 // Colour of the direct (shadow-casting) light: sun by day, moon by night
 vec3 directLightColor(vec3 sunDir) {
@@ -99,8 +99,8 @@ vec3 skyAmbientColor(vec3 sunDir) {
 	float sunH = sunDir.y;
 	float day  = dayAmount(sunH);
 	float dusk = sunsetAmount(sunH);
-	vec3 c = mix(toLinear(vec3(0.20, 0.24, 0.38)) * 0.25, toLinear(vec3(0.74, 0.82, 0.96)) * 0.5, day);
-	c = mix(c, toLinear(vec3(0.85, 0.50, 0.70)) * 0.40, dusk * 0.6);
+	vec3 c = mix(vec3(0.02899, 0.04330, 0.11899) /* srgb 0.20, 0.24, 0.38 */ * 0.25, vec3(0.51560, 0.64623, 0.91411) /* srgb 0.74, 0.82, 0.96 */ * 0.5, day);
+	c = mix(c, vec3(0.69939, 0.21764, 0.45626) /* srgb 0.85, 0.50, 0.70 */ * 0.40, dusk * 0.6);
 	c = mix(c, vec3(luma(c)) * 0.75, rainStrength * 0.6);
 	c += vec3(0.5, 0.55, 0.8) * lightningFlash() * rainStrength;
 	return c * AMBIENT_BRIGHTNESS;
@@ -170,7 +170,7 @@ vec4 cloudLayer(vec3 dir, vec3 sunDir) {
 	vec3 ambCol   = skyGradient(vec3(0.0, 1.0, 0.0), sunDir) * 0.7;
 	// golden hour: clouds pick up the pink/orange of the sunset
 	float dusk = sunsetAmount(sunDir.y);
-	lightCol = mix(lightCol, toLinear(vec3(1.0, 0.45, 0.45)) * 1.4, dusk * 0.6);
+	lightCol = mix(lightCol, vec3(1.00000, 0.17261, 0.17261) /* srgb 1.0, 0.45, 0.45 */ * 1.4, dusk * 0.6);
 
 	vec3 col = ambCol + lightCol * lit;
 	// silver lining when looking towards the sun
